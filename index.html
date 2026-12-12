@@ -193,7 +193,7 @@ function update(){
     if(state==='play'){
       for(const it of items){it.x-=speed;const ix=it.x,iy=it.free??it.p.top+it.p.gap/2;it.y=iy;
         if(!it.got&&Math.hypot(ix-bird.x,iy-bird.y)<bird.r+12){it.got=1;
-          if(it.k==='date'){runDates++;$('hudD').textContent=runDates;beep(1200,.06,'sine',.07);burst(ix,iy,'#ffd23f',6)}
+          if(it.k==='date'){runDates++;$('hudD').textContent=runDates;if(runDates===3)toast('كثر من خالد 😁');beep(1200,.06,'sine',.07);burst(ix,iy,'#ffd23f',6)}
           else{shield=1;beep(660,.25,'sine',.08);toast('حصلت على درع!');burst(ix,iy,'#7fd4ff',10)}}}
       items=items.filter(i=>!i.got&&i.x>-40);
       pipes=pipes.filter(p=>p.x>-60);
