@@ -11,10 +11,14 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6c27a,#1d1530);--ink:light-dark(#3a1d0e,#fbe7cf);--card:light-dark(#fff4e4,#2b2042)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:16px}
+html,body{overscroll-behavior:none}
+*{-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:16px}
 h1{font:400 44px/1.05 Lalezar,Tajawal,sans-serif;margin:4px 0 2px}
 p{margin:0 0 12px;max-width:60ch;text-align:center}
-#wrap{position:relative;width:min(100%,420px);aspect-ratio:9/16;max-height:calc(100vh - 150px);border-radius:22px;overflow:hidden;box-shadow:0 0 0 6px var(--ink),0 18px 40px rgba(0,0,0,.3);background:#f19a55;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#wrap{position:relative;width:min(100%,420px,calc((100vh - 150px)*.5625));width:min(100%,420px,calc((100dvh - 130px)*.5625));aspect-ratio:9/16;border-radius:22px;overflow:hidden;box-shadow:0 0 0 6px var(--ink),0 18px 40px rgba(0,0,0,.3);background:#f19a55;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#c{touch-action:none}
+@media(max-width:600px){body{padding:8px 8px 4px}h1{font-size:32px;margin:0}body>p{font-size:14px;margin-bottom:6px}footer{display:none}#wrap{width:min(100%,calc((100dvh - 96px)*.5625))}}
 #wrap canvas#c{display:block;width:100%;height:100%;cursor:pointer}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:16px}
 .ov.dim{background:rgba(58,29,14,.45)}
@@ -60,7 +64,7 @@ kbd{font:inherit;background:var(--card);padding:1px 8px;border-radius:6px}
 <h1>رفرفة</h1>
 <p>المس الشاشة أو اضغط <kbd>مسافة</kbd> ليرفرف الطائر. كل عمود تعبره بنقطة، والنقاط تفتح لك طيوراً جديدة.</p>
 <div id="wrap">
-  <canvas id="c" width="360" height="640" aria-label="ساحة اللعب"></canvas>
+  <canvas id="c" width="720" height="1280" aria-label="ساحة اللعب"></canvas>
   <button id="pause" class="alt hid" type="button" aria-label="إيقاف مؤقت">❚❚</button>
   <div id="board" class="hid"></div>
   <div id="toast"></div>
@@ -189,7 +193,9 @@ function input(e){if(e)e.preventDefault();
   if(state==='play')flap();
   else if(mode==='solo'){if(state==='menu'&&!$('menu').classList.contains('hid'))start();else if(state==='over'&&t>45&&!$('over').classList.contains('hid'))start();else if(state==='paused')resume()}}
 
-cv.addEventListener('pointerdown',input);
+cv.addEventListener('touchstart',e=>{e.preventDefault();input()},{passive:false});
+cv.addEventListener('mousedown',input);
+for(const ev of ['touchmove','touchend','gesturestart','dblclick'])cv.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 $('bStart').onclick=start;$('bAgain').onclick=start;$('bResume').onclick=resume;$('pause').onclick=pause;
 $('bShop').onclick=openShop;$('bShop2').onclick=openShop;
 $('bBack').onclick=()=>{if(state==='over'){show('over')}else{state='menu';refreshMenu();show('menu')}};
@@ -202,7 +208,7 @@ addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 function die(){
-  flash=1;shake=12;beep(180,.35,'sawtooth',.08);
+  flash=1;shake=6;beep(180,.35,'sawtooth',.08);
   const isBest=score>save.best;if(isBest)save.best=score;store();
   if(mode==='race'){state='spect';t=0;net.send({t:'dead',s:score});toast('طحت! تابع الباقين…');return}
   state='over';t=0;
@@ -223,8 +229,9 @@ function burst(px,py,c,n){for(let i=0;i<n;i++){const a=Math.random()*7,s=1+Math.
 
 const worldMoving=()=>state==='play'||state==='spect';
 
+let al=1;const L=(a,b)=>a==null?b:a+(b-a)*al;
 function update(){
-  t++;
+  t++;bird.py=bird.y;bird.pr=bird.rot;for(const p of pipes){p.px=p.x;p.pt=p.top}for(const it of items){it.px=it.x;it.pyy=it.y}for(const g of Object.values(ghosts))g.py=g.y;
   if(state==='menu'){bird.y=280+Math.sin(t/14)*10;bird.wing=(t%20)/20;return}
   if(state==='paused'||state==='lobby')return;
   if(state==='count'){bird.y=280+Math.sin(t/14)*10;bird.wing=(t%20)/20;if(--count<=0){state='play';flap()}else if(count%60===0)beep(440,.08);updateGhosts();return}
@@ -276,7 +283,7 @@ function drawBg(){
   if(k>.2){x.fillStyle='#fff';for(const s of stars){x.globalAlpha=((k-.2)/.8)*(.5+.5*Math.sin(t/20+s[0]));x.fillRect(s[0],s[1],s[2],s[2])}x.globalAlpha=1}
   const sy=180+k*40;x.fillStyle=rgb(lerp([255,236,170],[250,245,230],k));x.beginPath();x.arc(250,sy,46,0,7);x.fill();
   if(k>.5){x.fillStyle=rgb(lerp([255,150,90],[30,22,60],k));x.beginPath();x.arc(268,sy-10,40,0,7);x.fill()}
-  const off=t*(worldMoving()?speed:state==='menu'||state==='count'?1:0);
+  const off=(t-1+al)*(worldMoving()?speed:state==='menu'||state==='count'?1:0);
   dune(.15,GROUND-90,rgb(lerp([226,130,80],[70,40,90],k)),70,off);
   palms(off*.4,rgb(lerp([150,70,40],[50,25,60],k)));
   dune(.4,GROUND-40,rgb(lerp([214,105,60],[95,50,95],k)),45,off);
@@ -328,9 +335,9 @@ function birdShape(c,s,wing,dead,tt){
 }
 function drawBird(){
   const b=bird;if(inv>0&&Math.floor(inv/5)%2)x.globalAlpha=.4;
-  x.save();x.translate(b.x,b.y);x.rotate(b.rot);birdShape(x,skin(),b.wing,state==='over'||state==='spect',t);x.restore();x.globalAlpha=1;
-  if(shield){x.strokeStyle='rgba(127,212,255,.9)';x.lineWidth=3;x.beginPath();x.arc(b.x,b.y,26+Math.sin(t/5)*2,0,7);x.stroke();x.fillStyle='rgba(127,212,255,.18)';x.fill()}
-  if(mode==='race')label(b.x,b.y-30,'أنت','#ffd23f');
+  const by=L(b.py,b.y);x.save();x.translate(b.x,by);x.rotate(L(b.pr,b.rot));birdShape(x,skin(),b.wing,state==='over'||state==='spect',t);x.restore();x.globalAlpha=1;
+  if(shield){x.strokeStyle='rgba(127,212,255,.9)';x.lineWidth=3;x.beginPath();x.arc(b.x,by,26+Math.sin(t/5)*2,0,7);x.stroke();x.fillStyle='rgba(127,212,255,.18)';x.fill()}
+  if(mode==='race')label(b.x,by-30,'أنت','#ffd23f');
 }
 function label(lx,ly,txt,col){x.font='700 13px Tajawal, sans-serif';x.textAlign='center';const w=x.measureText(txt).width+12;
   x.fillStyle='rgba(58,29,14,.8)';x.beginPath();x.roundRect?x.roundRect(lx-w/2,ly-11,w,18,9):x.rect(lx-w/2,ly-11,w,18);x.fill();x.fillStyle=col;x.fillText(txt,lx,ly+3)}
@@ -338,7 +345,7 @@ function label(lx,ly,txt,col){x.font='700 13px Tajawal, sans-serif';x.textAlign=
 function drawGround(){
   x.fillStyle='#e7b36a';x.fillRect(0,GROUND,W,H-GROUND);
   x.fillStyle='#3a1d0e';x.fillRect(0,GROUND,W,4);
-  const o2=t*(worldMoving()?speed:state==='menu'||state==='count'?1.5:0);
+  const o2=(t-1+al)*(worldMoving()?speed:state==='menu'||state==='count'?1.5:0);
   x.fillStyle='#c98b45';const o=o2%24;
   for(let i=-24;i<W+24;i+=24){x.beginPath();x.moveTo(i-o,GROUND+4);x.lineTo(i-o+12,GROUND+16);x.lineTo(i-o+24,GROUND+4);x.fill()}
   x.fillStyle='#d9a25c';for(let i=0;i<6;i++)x.fillRect(((i*67-o2)%W+W)%W,GROUND+30+(i*13)%40,18,4);
@@ -354,8 +361,9 @@ function drawScore(){
 }
 
 function draw(){
+  x.setTransform(2,0,0,2,0,0);
   x.save();if(shake>.5)x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  drawBg();for(const p of pipes)drawPipe(p);for(const it of items)if(it.y!=null)drawItem(it);drawGround();
+  drawBg();for(const p of pipes)drawPipe({x:L(p.px,p.x),top:L(p.pt,p.top),gap:p.gap,mv:p.mv});for(const it of items)if(it.y!=null)drawItem({x:L(it.px,it.x),y:L(it.pyy,it.y)});drawGround();
   for(const q of parts){x.globalAlpha=Math.min(1,q.l/20);x.fillStyle=q.c;x.beginPath();x.arc(q.x,q.y,3,0,7);x.fill()}x.globalAlpha=1;
   if(mode==='race')drawGhosts();
   if(state!=='lobby')drawBird();drawScore();x.restore();
@@ -526,8 +534,8 @@ function beginRace(seed){
 function updateGhosts(){for(const g of Object.values(ghosts)){if(state==='count'){g.y=280+Math.sin(t/14)*10;continue}g.y+=(g.ty-g.y)*.35;if(!g.alive&&g.ty<GROUND-15){g.ty=Math.min(GROUND-15,g.ty+8);g.r=Math.min(1.6,g.r+.1)}}}
 function drawGhosts(){
   for(const [id,g] of Object.entries(ghosts)){const p=net.players[id];if(!p)continue;
-    x.globalAlpha=g.alive?.55:.3;x.save();x.translate(bird.x,g.y);x.rotate(g.r);birdShape(x,skinOf(p.skin),Math.abs(Math.sin(t/6)),!g.alive,t);x.restore();x.globalAlpha=1;
-    if(g.alive)label(bird.x,g.y-30,p.name,'#fff')}
+    const gy=L(g.py,g.y);x.globalAlpha=g.alive?.55:.3;x.save();x.translate(bird.x,gy);x.rotate(g.r);birdShape(x,skinOf(p.skin),Math.abs(Math.sin(t/6)),!g.alive,t);x.restore();x.globalAlpha=1;
+    if(g.alive)label(bird.x,gy-30,p.name,'#fff')}
 }
 function renderBoard(){
   const b=$('board');b.textContent='';
@@ -564,7 +572,7 @@ $('bLeave').onclick=()=>leave();$('bLeave2').onclick=()=>leave();
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(`تعال سابقني في رفرفة! ادخل لعب جماعي واكتب الكود: ${net.code}\n${location.href.split('?')[0]}`);toast('انسخ الكود وأرسله')}catch(e){toast('الكود: '+net.code)}};
 
 let last=performance.now(),acc=0;
-function loop(now){requestAnimationFrame(loop);acc+=Math.min(100,now-last);last=now;try{while(acc>=1000/60){update();acc-=1000/60}draw()}catch(e){acc=0;report(e&&e.message)}}
+function loop(now){requestAnimationFrame(loop);acc+=Math.min(100,now-last);last=now;try{while(acc>=1000/60){update();acc-=1000/60}al=acc/(1000/60);draw()}catch(e){acc=0;report(e&&e.message)}}
 requestAnimationFrame(loop);
 }
 </script>
