@@ -90,6 +90,11 @@ kbd{font:inherit;background:var(--card);padding:1px 8px;border-radius:6px}
   </div>
 </div>
 <footer>تمرة = عملة · الدرع الأزرق يحميك من صدمة واحدة · بعد ١٥ نقطة تبدأ الأعمدة بالتحرك<br>ميداليات: برونزية ١٠ · فضية ٢٠ · ذهبية ٣٥ · ماسية ٥٠</footer>
+<div id="err" style="display:none;position:fixed;bottom:8px;left:8px;right:8px;background:#c1121f;color:#fff;padding:8px 12px;border-radius:10px;font:13px/1.4 system-ui;direction:ltr;z-index:9"></div>
+<script>
+let errN=0;function report(m){if(errN++>3)return;const e=document.getElementById('err');e.style.display='block';e.textContent='خطأ: '+m+' ('+navigator.userAgent.match(/(iPhone|iPad|Android|Mac|Windows)[^;)]*/)?.[0]+')'}
+addEventListener('error',e=>report(e.message+' @'+e.lineno));addEventListener('unhandledrejection',e=>report(String(e.reason)));
+</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -311,7 +316,7 @@ function buy(id){const s=SKINS.find(s=>s.id===id);
   save.dates-=s.price;save.owned.push(id);save.skin=id;store();beep(990,.2,'triangle',.08);openShop();toast('اشتريت '+s.name+'!')}
 
 let last=performance.now(),acc=0;
-function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>=1000/60){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
+function loop(now){requestAnimationFrame(loop);acc+=Math.min(100,now-last);last=now;try{while(acc>=1000/60){update();acc-=1000/60}draw()}catch(e){acc=0;report(e&&e.message)}}
 requestAnimationFrame(loop);
 }
 </script>
