@@ -472,7 +472,7 @@ function hostRecv(id,d){
   if(d.t==='hello'){if(!pl){if(Object.keys(net.players).length>=10)return;net.players[id]={name:cleanName(d.name),skin:cleanSkin(d.skin),pts:0,alive:false,s:0};hostOut({t:'joined',id,name:net.players[id].name})}lobbyOut();if(net.racing)pub('/a',{t:'wait',id});return}
   if(!pl)return;
   if(d.t==='bye')dropPlayer(id);
-  else if(d.t==='pos'&&pl.alive){pl.s=+d.s||0;pub('/a',{t:'pos',id,y:+d.y||0,r:+d.r||0,s:pl.s},0)}
+  else if(d.t==='pos'&&pl.alive){pl.s=+d.s||0;hostOut({t:'pos',id,y:+d.y||0,r:+d.r||0,s:pl.s})}
   else if(d.t==='dead'&&pl.alive){pl.alive=false;pl.s=+d.s||0;hostOut({t:'dead',id,s:pl.s});checkRoundEnd()}
 }
 
@@ -534,7 +534,7 @@ function beginRace(seed){
 function updateGhosts(){for(const g of Object.values(ghosts)){if(state==='count'){g.y=280+Math.sin(t/14)*10;continue}g.y+=(g.ty-g.y)*.35;if(!g.alive&&g.ty<GROUND-15){g.ty=Math.min(GROUND-15,g.ty+8);g.r=Math.min(1.6,g.r+.1)}}}
 function drawGhosts(){
   for(const [id,g] of Object.entries(ghosts)){const p=net.players[id];if(!p)continue;
-    const gy=L(g.py,g.y);x.globalAlpha=g.alive?.55:.3;x.save();x.translate(bird.x,gy);x.rotate(g.r);birdShape(x,skinOf(p.skin),Math.abs(Math.sin(t/6)),!g.alive,t);x.restore();x.globalAlpha=1;
+    const gy=L(g.py,g.y);x.globalAlpha=g.alive?.92:.4;x.save();x.translate(bird.x,gy);x.rotate(g.r);birdShape(x,skinOf(p.skin),Math.abs(Math.sin(t/6)),!g.alive,t);x.restore();x.globalAlpha=1;
     if(g.alive)label(bird.x,gy-30,p.name,'#fff')}
 }
 function renderBoard(){
