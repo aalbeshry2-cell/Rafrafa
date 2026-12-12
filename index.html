@@ -238,7 +238,7 @@ function update(){
       spawn=Math.round(190/speed)+38}
     for(const p of pipes){p.x-=speed;if(p.mv)p.top=p.base+Math.sin(rt/40+p.ph)*p.mv;
       if(!p.done&&p.x+30<bird.x){p.done=true;passed++;
-        if(state==='play'){score++;beep(880,.1,'triangle',.08);if(MEDALS.some(m=>m[0]===score))toast('ميدالية '+MEDALS.find(m=>m[0]===score)[1]+'!');if(score===3)toast('كثر من خالد 😁');if(score===15)toast('انتبه! الأعمدة بدأت تتحرك')}}
+        if(state==='play'){score++;beep(880,.1,'triangle',.08);if(MEDALS.some(m=>m[0]===score))toast('ميدالية '+MEDALS.find(m=>m[0]===score)[1]+'!');if(score===15)toast('انتبه! الأعمدة بدأت تتحرك')}}
       const r=bird.r-3;
       if(state==='play'&&bird.x+r>p.x-30&&bird.x-r<p.x+30&&(bird.y-r<p.top||bird.y+r>p.top+p.gap))if(hit())break;
     }
